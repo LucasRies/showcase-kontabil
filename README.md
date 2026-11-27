@@ -1,98 +1,98 @@
 # Kontabil — Case Study
 
-> Plataforma de gestão para escritórios de contabilidade e condomínios. O código-fonte está em repositório privado; aqui estão o problema, as decisões de arquitetura, o processo de qualidade e as evidências.
+> A management platform for accounting and condominium firms. The source code lives in a private repository; this page covers the problem, architecture, decisions, quality process and evidence.
 
-![Tour guiado — clientes](docs/tour-desktop.png)
+![Guided tour — clients](docs/tour-desktop.png)
 
-## Resumo
+## Summary
 
 | | |
 |---|---|
-| **Papel** | Desenvolvedor full stack, da especificação ao deploy |
-| **Período** | 2024–2026 · 148 commits · último em 26/11/2026 |
+| **Role** | Full stack developer, from specification to deployment |
+| **Timeline** | 2024–2026 · 148 commits · last update 2026-11-26 |
 | **Backend** | Laravel 13, Fortify (auth), Wayfinder, Sentry |
 | **Frontend** | Inertia v3, React 19, TypeScript, Tailwind v4, shadcn/ui, Recharts |
-| **Dados** | SQLite em dev, MySQL 8 em prod, Redis em prod |
-| **Testes** | Pest + RefreshDatabase, Playwright, axe-core, testes de responsividade e *performance budget* |
-| **Entrega** | CI com `composer ci:check`, deploy nativo com aquecimento de caches |
+| **Data** | SQLite for development, MySQL 8 in production, Redis in production |
+| **Testing** | Pest + RefreshDatabase, Playwright, axe-core, responsive and performance-budget checks |
+| **Delivery** | CI via `composer ci:check`, native deployment with cache warm-up |
 
-## O problema
+## The problem
 
-Escritórios contábeis e condominiais lidam com muitas rotinas correlatas — cadastro de clientes, documentos, obrigações, comunicação, faturamento e relatórios — normalmente espalhadas por planilhas, e-mails e sistemas desconectados. A plataforma reúne essas rotinas em um único produto com permissões por perfil e histórico auditável.
+Accounting and condominium offices juggle many related routines — client records, documents, deadlines, communication, billing and reports — usually spread across spreadsheets, email threads and disconnected tools. The platform brings those routines into a single product with role-based access and an auditable history.
 
-## O que foi entregue
+## What was delivered
 
-- **Cadastro e gestão de clientes** com filtros por nome, documento, nome fantasia, tipo, regime tributário e status.
-- **Módulos financeiros:** faturamento, relatórios e indicadores no dashboard.
-- **Fluxo de obrigações e tarefas**, documentos, mensagens e comunicados.
-- **Guia "Primeiros passos"** e glossário oficial integrados à aplicação, com tour em desktop e mobile.
-- **Acessibilidade e tema claro/escuro** tratados como requisito, não como ajuste final.
-- **Deploy nativo em produção** com cache aquecido após a troca de symlink.
+- **Client management** with filters by name, document, trade name, type, tax regime and status.
+- **Financial modules:** billing, reports and dashboard KPIs.
+- **Deadlines, tasks, documents, messages and announcements** in one workflow.
+- **"First steps" guide and official glossary** built into the app, with desktop and mobile tours.
+- **Accessibility and light/dark themes** treated as requirements, not a final polish pass.
+- **Native production deployment** with caches warmed after the symlink swap.
 
-## Arquitetura
+## Architecture
 
-| Camada | Decisão | Por quê |
+| Layer | Decision | Why |
 |---|---|---|
-| Backend | Laravel 13 + Fortify + Inertia 3 | Monólito bem estruturado, auth pronta e renderização sem fronteira de API separada |
-| Rotas | Wayfinder (helpers gerados) | Tipagem entre backend e frontend sem duplicar assinaturas de rotas |
-| UI | React 19 + Tailwind 4 + shadcn/ui | Componentes consistentes, tema único e iteração rápida de interface |
-| Qualidade | Pest + Playwright + axe + Pint + ESLint | Feedback rápido em cada PR, incluindo acessibilidade e performance |
-| Deploy | Nativo, symlink + warm caches | Troca atomizada com caches já populados, sem janela fria |
+| Backend | Laravel 13 + Fortify + Inertia 3 | Well-structured monolith, ready-made auth, no separate API boundary |
+| Routes | Wayfinder (generated helpers) | Typed backend/frontend contracts without duplicating route signatures |
+| UI | React 19 + Tailwind 4 + shadcn/ui | Consistent components, single theme system, fast interface iteration |
+| Quality | Pest + Playwright + axe + Pint + ESLint | Fast feedback on every PR, including accessibility and performance |
+| Deployment | Native, symlink + warm caches | Atomic release with caches already populated, no cold-start window |
 
-## Qualidade como parte do processo
+## Quality as a requirement
 
-O comando `composer ci:check` executa, na mesma esteira:
+`composer ci:check` runs the following in a single pipeline:
 
 ```
-composer audit          # vulnerabilidades de dependências
-pint --test             # estilo PHP
+composer audit          # dependency vulnerabilities
+pint --test             # PHP style
 pnpm lint:check         # ESLint
 pnpm format:check       # Prettier
-pnpm build              # bundle de produção
+pnpm build              # production bundle
 pnpm types:check        # TypeScript
 tsc -p tsconfig.playwright.json --noEmit
-guides:audit --strict   # consistência da documentação do guia
-php artisan test        # suíte Pest
+guides:audit --strict   # documentation guide consistency
+php artisan test        # Pest suite
 ```
 
-Além disso:
+In addition:
 
-- Suíte **E2E no navegador** com Playwright cobrindo o guia e os fluxos do dashboard.
-- **Auditoria de acessibilidade com axe** nos temas claro e escuro.
-- **Matriz de viewport** e orçamento de performance validados em CI.
-- Base canônica de QA restaurável com `php artisan qa:reset`, para cada issue começar de um estado conhecido.
+- **Browser E2E suite** with Playwright covers the in-app guide and dashboard flows.
+- **Accessibility audit with axe** runs in both light and dark themes.
+- **Viewport matrix** and performance budget are validated in CI.
+- A canonical QA baseline is restorable with `php artisan qa:reset`, so every issue starts from a known state.
 
-## Decisões que valem destaque
+## Decisions worth highlighting
 
-1. **Listas do dashboard via *deferred prop*** com esqueletos que preservam geometria — a página não "pula" quando os dados chegam.
-2. **Acessibilidade automatizada:** axe roda em CI, então regressões de contraste/estrutura falham o build antes do review.
-3. **Documentação como código:** SRS, SDS, planos e handoffs versionados e auditados por comando (`guides:audit --strict`).
-4. **Deploy com aquecimento de cache** após o symlink swap — corrigido em `fix: warm deployment caches after symlink swap (#15)`.
+1. **Dashboard lists stream through a deferred prop** with geometry-preserving skeletons — the layout does not jump when data arrives.
+2. **Automated accessibility:** axe runs in CI, so contrast and structure regressions fail the build before review.
+3. **Documentation as code:** SRS, SDS, implementation plans and handoffs are versioned and checked by `guides:audit --strict`.
+4. **Deployment with cache warm-up** after the symlink swap — fixed in `fix: warm deployment caches after symlink swap (#15)`.
 
-## Evidências
+## Evidence
 
 <table>
   <tr>
-    <td><img src="docs/tour-desktop.png" width="100%" alt="Tour guiado de clientes"></td>
-    <td><img src="docs/central-desktop.png" width="100%" alt="Central de ajuda e guia"></td>
+    <td><img src="docs/tour-desktop.png" width="100%" alt="Guided client tour"></td>
+    <td><img src="docs/central-desktop.png" width="100%" alt="Help center and guide"></td>
   </tr>
   <tr>
-    <td><img src="docs/wireframe.png" width="100%" alt="Wireframe do dashboard"></td>
+    <td><img src="docs/wireframe.png" width="100%" alt="Dashboard wireframe"></td>
     <td></td>
   </tr>
 </table>
 
-## Números
+## Numbers
 
-| Métrica | Valor |
+| Metric | Value |
 |---|---|
 | Commits | 148 |
-| Última entrega | 26/11/2026 |
-| PRs recentes | #11 a #15 (guia, QA, deploy, correções de CI) |
-| Documentação de produto | SRS, SDS, plano de implementação, handoffs e ADRs |
+| Last delivery | 2026-11-26 |
+| Recent PRs | #11–#15 (guide, QA, deployment, CI fixes) |
+| Product docs | SRS, SDS, implementation plan, handoffs and ADRs |
 
-## Sobre o código
+## About the code
 
-O repositório original permanece privado por envolver regras de negócio de um produto em operação. Este case study existe para mostrar o乞 que pode ser mostrado com segurança: arquitetura, decisões, testes, documentação e resultado.
+The original repository stays private because it contains business rules for a live product. This case study shares only what can be shared safely: architecture, decisions, tests, documentation and outcomes.
 
-**Autor:** Lucas Ries · [LinkedIn](https://www.linkedin.com/in/lucas-ries/) · [GitHub](https://github.com/LucasRies)
+**Author:** Lucas Ries · [LinkedIn](https://www.linkedin.com/in/lucas-ries/) · [GitHub](https://github.com/LucasRies)
